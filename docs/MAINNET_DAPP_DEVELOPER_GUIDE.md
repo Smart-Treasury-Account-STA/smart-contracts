@@ -15,7 +15,7 @@ unchanged to mainnet; only the addresses and network config below differ.
 | RPC | No free SDF-hosted mainnet RPC exists. This deployment used `https://soroban-rpc.mainnet.stellar.gateway.fm`, confirmed working, but pick your own provider for production (QuickNode, Ankr, Tatum, Blockdaemon, etc. — see https://developers.stellar.org/docs/data/apis/rpc/providers). Two independent providers were cross-checked during this deployment and returned identical results. |
 | Horizon | `https://horizon.stellar.org` (SDF-hosted, free, standard) |
 
-The published SDK ([`sta-sdk`](https://github.com/Smart-Treasury-Account-STA/sdk) on npm, `>=0.2.0`) ships every address below as `MAINNET_CONTRACTS` and `MAINNET_ASSETS`: `mainnet(rpcUrl)` (or `STA_MAINNET_RPC_URL` in the environment, plus `STA_MAINNET_RPC_HEADERS` as a JSON object if your provider takes an API key by header) returns a ready `NetworkConfig` for the example treasury, and `buildMainnetConfig(contracts, rpcUrl)` does the same for a treasury you deployed yourself through the factory. `examples/read-treasury.ts` there reads the example treasury's state with no keys — run it first. (This repository's own `sdk/` directory is a separate, unpublished SDK built on generated bindings and `@stellar/stellar-sdk` 14 — not what npm serves; integrate against `sta-sdk`.)
+The published SDK ([`sta-sdk`](https://github.com/Smart-Treasury-Account-STA/sdk) on npm, `>=0.2.1` — 0.2.0 carries the same addresses, but its `prepare*` helpers build an authorization tree the deployed contracts refuse for fund-moving calls) ships every address below as `MAINNET_CONTRACTS` and `MAINNET_ASSETS`: `mainnet(rpcUrl)` (or `STA_MAINNET_RPC_URL` in the environment, plus `STA_MAINNET_RPC_HEADERS` as a JSON object if your provider takes an API key by header) returns a ready `NetworkConfig` for the example treasury, and `buildMainnetConfig(contracts, rpcUrl)` does the same for a treasury you deployed yourself through the factory. `examples/read-treasury.ts` there reads the example treasury's state with no keys — run it first. (This repository's own `sdk/` directory is a separate, unpublished SDK built on generated bindings and `@stellar/stellar-sdk` 14 — not what npm serves; integrate against `sta-sdk`.)
 
 ## 2. Factory contract (for deploying additional treasuries)
 
@@ -40,7 +40,7 @@ Call `deploy_account(caller, salt, initial_signers, initial_policies, guardian_t
 
 **Owner / founding signer (context rule 0):** `GAHNF7XS5D2YLNK3PPW5DVEDJDKVEE5NJ6POQVMM36HODCNVALTSNIY7` — a single key for now (no multisig `governance_account` on this beta treasury). **Do not treat this as a production-secure key** — its recovery phrase has been exposed in an internal chat session and should be considered non-confidential; this treasury is for integration testing, not for holding real value long-term.
 
-**Executor (relayer role for scheduled payments):** same address as owner, for now — reassignable any time via `intent_registry.set_executor`, rooted with `smart_account`'s own auth (see `docs/DAPP_INTEGRATION_SPEC.md` §12.7).
+**Executor (relayer role for scheduled payments):** `GCCPEHVEREZWAZ4W63HZLBLAO2IKNLDXX5NZNYXIWH4ZNBY7KZOULIN6`, the production dApp's relayer, since 2026-09-10 (the owner key played the role before; `docs/MAINNET_DEPLOYMENT.md` §5.1). Reassignable any time via `intent_registry.set_executor`, rooted with `smart_account`'s own auth (see `docs/DAPP_INTEGRATION_SPEC.md` §12.7).
 
 **Enabled today** (via `policy_engine`): `transfer` and `split` operations; XLM (cap 50/transfer) and USDC (cap 1/transfer); three allow-listed recipients (ask if you need a new one added — it's a single admin call, cheap and fast). A second context rule (`id 1`, scoped `CallContract(transfer_adapter)`) also exists on this treasury, for reference on how scoped rules look in practice — treat rule `0` as the one that matters for anything not specific to `transfer_adapter`.
 
@@ -65,7 +65,8 @@ Every item below has a real, verified transaction — see
 - Permissionless TTL maintenance
 - Signer management (`add_signer`, `remove_signer`) — including a real,
   live demonstration of the "policy-less rule requires unanimous
-  signers" behavior described in `docs/DAPP_DEVELOPER_QA.md`
+  signers" behavior (`docs/MAINNET_TESTING_TRANSACTIONS.md` §6, "Why #13
+  failed")
 - Context rule creation (`add_context_rule`)
 
 **Not yet exercised on mainnet** (real ~24h timelocks make same-session

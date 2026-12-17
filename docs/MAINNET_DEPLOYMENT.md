@@ -15,7 +15,8 @@ which is a documented, explicitly accepted risk for this beta — see §6).
 
 | Role | Address | Source |
 |---|---|---|
-| Deployer / treasury owner / founding signer / executor | `GAHNF7XS5D2YLNK3PPW5DVEDJDKVEE5NJ6POQVMM36HODCNVALTSNIY7` | Freighter wallet, imported locally as `mainnet-deployer` (HD index 0 of a shared recovery phrase) |
+| Deployer / treasury owner / founding signer (and executor until 2026-09-10, see §5.1) | `GAHNF7XS5D2YLNK3PPW5DVEDJDKVEE5NJ6POQVMM36HODCNVALTSNIY7` | Freighter wallet, imported locally as `mainnet-deployer` (HD index 0 of a shared recovery phrase) |
+| Scheduled-payment executor since 2026-09-10 | `GCCPEHVEREZWAZ4W63HZLBLAO2IKNLDXX5NZNYXIWH4ZNBY7KZOULIN6` | The production dApp's relayer key (`RELAYER_EXECUTOR_SECRET`, held server-side by the relayer) |
 | Test recipient A | `GCOMBIYWZ3HIMAS7FLFERQMVZIDVIMFZAAV7A2KMCDV3RAKP5NL5R5BM` | Same phrase, HD index 1, local alias `mainnet-test-a` |
 | Test recipient B | `GAVGI2TA5S4PDPYLD5GDQIALIOIBXP44VL65LEEVQ4YKB6RBOZ7WFVS6` | Same phrase, HD index 2, local alias `mainnet-test-b` |
 | Test recipient C | `GDHF73TQO774WWC2W46CIYUZDZUB372OIQHZ5KYWKQCFUHEIJPEX2BQ3` | Same phrase, HD index 3, local alias `mainnet-test-c` |
@@ -85,7 +86,7 @@ Two things follow. First, the stellar CLI version is part of the artifact:
 (`stellar contract info meta --wasm <file>`), so 26.0.0 exactly is required
 and the script refuses any other version. Before this note the version was
 pinned only by `ci.yml`'s install step and never stated as a reproducibility
-requirement (the docs site lists "Rust: stable"). Second, with the CLI
+requirement (the docs site then listed "Rust: stable"; it now states both pins). Second, with the CLI
 version held fixed the output still depends on the host the build runs on,
 and the divergence is not confined to one stage: the same 26.0.0, whether
 installed from source or as the release binary, yields identical bytes on
@@ -143,9 +144,21 @@ full event log):
 - `initial_signers`: `[Delegated(GAHNF7XS...NIY7)]` — one founding signer, registered under context rule `0` (type `Default`, no policy attached — see §6 for why that matters)
 - `initial_policies`: `{}` (empty at deploy time; configured afterward, see §6)
 - `guardian_threshold`: `1`
-- `executor`: `GAHNF7XS...NIY7` (mainnet-deployer acts as its own relayer for this deployment — see `docs/DAPP_DEVELOPER_QA.md`'s relayer explanation for why this is safely reconfigurable later via `set_executor`)
+- `executor`: `GAHNF7XS...NIY7` at deploy time (mainnet-deployer acted as its own relayer for the testing session in `docs/MAINNET_TESTING_TRANSACTIONS.md` §6). Reassigned on 2026-09-10 to the production relayer, `GCCPEHVE...LIN6`, with `intent_registry.set_executor` — see §5.1
 - Adapters bound immediately (no timelock — first-ever binding on a fresh treasury, per `smart_account::initialize`'s own design)
 - `intent_registry` bootstrapped automatically via `smart_account::initialize`'s invoker-shortcut (no separate hand-built authorization needed)
+
+### 5.1 Executor reassignment (2026-09-10)
+
+`intent_registry.set_executor(GCCPEHVEREZWAZ4W63HZLBLAO2IKNLDXX5NZNYXIWH4ZNBY7KZOULIN6)`,
+transaction `1b0886174d1271fb10e1af8d8e5e2e84879eeb1a38444c3d223867b95555b5ea`
+(`docs/MAINNET_TESTING_TRANSACTIONS.md` §9), so the production dApp's relayer
+executes this treasury's scheduled payments. `intent_registry`'s admin is the
+`smart_account` itself — `initialize` bootstraps it that way — so the call
+carries a SmartAccount `AuthPayload` signed by a rule-`0` signer, not a plain
+signature from the executor or the owner (`docs/DAPP_INTEGRATION_SPEC.md`
+§12.7). The executor gains no spend authority: it can only submit
+`execute_scheduled_payment` for intents the treasury's signers created.
 
 ## 6. Post-deploy policy configuration
 

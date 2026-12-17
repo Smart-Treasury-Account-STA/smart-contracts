@@ -121,8 +121,8 @@ action gated by that rule, including the administrative calls
 at all (finding #4, `docs/SECURITY_REVIEW_STRICT.md`). The very next call
 (#13), signed only by `mainnet-deployer`, was rejected with
 `Error(Contract, #3002)` (`UnvalidatedContext`) — a live example of the
-"weakest rule wins" / lockout dynamic already documented for the dApp
-developer in `docs/DAPP_DEVELOPER_QA.md`. Recovered by building a
+"weakest rule wins" / lockout dynamic documented in
+`docs/SECURITY_REVIEW_STRICT.md` §4 and `docs/MAINNET_DEPLOYMENT.md` §6. Recovered by building a
 two-signer `AuthPayload` (both `mainnet-deployer` and test-c signing) to
 call `remove_signer` (#14), restoring rule 0 to single-signer control.
 
@@ -153,3 +153,14 @@ cost asymmetry explained in chat: uploading new contract *code* is
 expensive right now on mainnet; everything that only creates instances or
 writes ordinary state is cheap, exactly as Stellar's "low cost" reputation
 would suggest.
+
+## 9. Executor reassignment (after the testing session)
+
+| Action | Detail | Tx hash | Explorer |
+|---|---|---|---|
+| `intent_registry.set_executor` | executor `GAHNF7XS...NIY7` → `GCCPEHVEREZWAZ4W63HZLBLAO2IKNLDXX5NZNYXIWH4ZNBY7KZOULIN6`, the production dApp's relayer; authorized by `smart_account`'s `AuthPayload` (rule-`0` signer), 2026-09-10 | `1b0886174d1271fb10e1af8d8e5e2e84879eeb1a38444c3d223867b95555b5ea` | [view](https://stellar.expert/explorer/public/tx/1b0886174d1271fb10e1af8d8e5e2e84879eeb1a38444c3d223867b95555b5ea) |
+
+**What this is:** the relayer role moved from the deployer key, which played
+it during the session above (§6 #6), to the key the production relayer holds,
+so scheduled payments on this treasury are executed by the dApp's relayer
+from here on. See `docs/MAINNET_DEPLOYMENT.md` §5.1.
